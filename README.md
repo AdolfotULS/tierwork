@@ -1,6 +1,6 @@
 # tierwork
 
-A Claude Code skill that turns the main session into a coordinator. It delegates each piece of work to Haiku, Sonnet or Opus according to complexity, risk and cost, has a different agent review every logic change, fixes the bugs it finds along the way instead of leaving them for later, and stops before risky operations.
+A Claude Code skill that turns the main session into a coordinator. It delegates each piece of work to Haiku, Sonnet or Opus according to complexity, risk and cost, reviews what they deliver, sends the defects back until the result is clean, fixes the bugs it finds along the way instead of leaving them for later, and stops before risky operations.
 
 ## Usage
 
@@ -12,12 +12,38 @@ A Claude Code skill that turns the main session into a coordinator. It delegates
 | `/tierwork AUDIT` | Read-only audit of the repo. Offers to fix the defects at the end. |
 | `/tierwork RESUME` | Picks up interrupted work from its real state. |
 
+### Eco mode
+
+Add `--eco` to any command to use fewer tokens, for example `/tierwork --eco <request>`.
+
+| | Normal | `--eco` |
+|---|---|---|
+| Bugs in the code being touched | Fixed | Fixed |
+| Large or unrelated bugs | Fixed in the same run | Asks right away whether to fix them |
+| Review rounds | Up to 5 | Up to 2, then asks |
+| Optional improvements | Applied if the benefit is concrete | Skipped |
+| High-risk changes | Full review | Full review |
+
+The coordinator uses your session's model, which the skill cannot change. To save more, switch the session to Sonnet before starting; Opus is still used for high-risk work.
+
+### When it stops
+
 It only runs when you invoke it. Deleting data, migrations, dependency changes, secrets and production changes outside the normal deployment stop the affected issue until you decide. The full list is in [SKILL.md](skills/tierwork/SKILL.md).
+
+## How it works
+
+1. Your session (Opus recommended) is the coordinator: it plans and divides the work.
+2. The subagents write the code, each in the cheapest model that can do it well.
+3. The coordinator reads the real diff of each delivery and checks the tests.
+4. Defects go back to the subagent that wrote the code, or to a stronger one if it fails.
+5. The coordinator gives the final approval. High-risk changes also get a second review by an independent Opus.
+
+The coordinator codes only trivial changes, and another agent reviews them if they contain logic.
 
 ## Findings and lessons
 
 - **Bugs are fixed in the same run**, even if the current change did not cause them. Large ones get their own branch. If a fix needs your decision, it asks right away.
-- **Review is a loop:** review, fix, test and review again until a round is clean, up to 5 rounds.
+- **Review is a loop:** review, fix, test and review again until a round is clean, up to 5 rounds (2 with `--eco`).
 - **It learns from its mistakes:** reusable lessons are kept in `~/.claude/tierwork/lessons.md`, on your machine, and read on every run. You can edit or delete that file.
 
 ## Tiers

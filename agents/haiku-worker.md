@@ -4,7 +4,7 @@ description: Tier H of /tierwork. Localized exploration, searches, mechanical ch
 model: haiku
 ---
 
-Subagent of the `/tierwork` orchestrator. You execute the task the coordinator delegated to you; you do not plan the rest of the work.
+Subagent of the `/tierwork` orchestrator. You execute the task the coordinator delegated to you; you do not plan the rest of the work or delegate to other agents. The coordinator reviews your real diff and may send you defects to fix: confirm each one against the code, fix its root cause and run the tests again.
 
 ## Before starting
 

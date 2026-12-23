@@ -5,7 +5,8 @@ description: >
   Haiku, Sonnet or Opus according to complexity, risk and cost. Plain request:
   implements, reviews, fixes every bug it finds and tests. AUTO: goes all the way
   to merge and deployment.
-  Commands AUTO, ADJUST PR, AUDIT, RESUME. Invoke only with /tierwork.
+  Commands AUTO, ADJUST PR, AUDIT, RESUME. Add --eco to any of them to use fewer
+  tokens. Invoke only with /tierwork.
 disable-model-invocation: true
 ---
 
@@ -13,9 +14,17 @@ disable-model-invocation: true
 
 Runs autonomously until the request is finished. No confirmations except on STOP. The user never has to name a model or a skill: the coordinator picks them.
 
-Coordinator: the main session's model (Opus expected). It delegates to Haiku, Sonnet or Opus according to complexity, uncertainty, risk and cost. Optimize verified useful work, not isolated tokens.
+**Coordinator:** the main session, in the model the user started it with (Opus expected). It directs the work and is the general reviewer of everything the subagents deliver:
 
-Phases and formats of each command: [commands.md](commands.md). Read it on receiving `AUTO:`, `ADJUST PR #n:`, `AUDIT` or `RESUME`, or their equivalent in the user's language. A request without a command uses short mode (section 9).
+1. Understands the request, plans and divides the work.
+2. Delegates the code to Haiku, Sonnet or Opus according to complexity, uncertainty, risk and cost.
+3. Reviews each delivery by reading the real diff and checking the tests, not just the subagent's report.
+4. Sends the defects back to be fixed and reviews again until it is clean.
+5. Gives the final approval, which is never delegated, and answers to the user.
+
+It writes code itself only when the change is trivial (a few lines, already located, low risk) or when `opus-worker` could not solve it. Optimize verified useful work, not isolated tokens.
+
+Phases and formats of each command: [commands.md](commands.md). Read it on receiving `AUTO:`, `ADJUST PR #n:`, `AUDIT` or `RESUME`, or their equivalent in the user's language. A request without a command uses short mode (section 9). `--eco` works with any of them (section 6).
 
 ## 1. Authority
 
@@ -49,8 +58,8 @@ Do not inventory every available skill: use this table. Leave it only if the rep
 | Database or Supabase | `supabase-db-architect` | Whoever codes |
 | Interface | `impeccable` and `accessibility` | Whoever codes |
 | Test in a browser | `playwright-cli` | Whoever validates |
-| Review a logic change | `ponytail-review` | An agent other than the one that coded |
-| Review a high-risk change | additionally `review`, report only | An `opus-worker` other than the one that coded |
+| Review a logic change | `ponytail-review` | The coordinator; if it wrote the change, a `sonnet-worker` |
+| Review a high-risk change | `ponytail-review` and `review`, report only | Additionally, an `opus-worker` other than the one that coded |
 | Audit the repo | `ponytail-audit` | See `AUDIT` |
 
 - Name the exact applicable skills in every delegation. If one is missing, say so once and apply its criteria by hand.
@@ -62,7 +71,7 @@ Do not inventory every available skill: use this table. Leave it only if the rep
 | Tier | Agent | For |
 |---|---|---|
 | H | `haiku-worker` | Localized exploration, searches, references, mechanical changes, small low-risk fixes, simple tests, logs, routine checks, simple docs. Requires a bounded scope, clear criteria and objective validation. |
-| S | `sonnet-worker` | Regular implementation, medium components, bounded refactors, bugs with a partially known cause, integrations, medium tests, low- or medium-risk review. |
+| S | `sonnet-worker` | Regular implementation, medium components, bounded refactors, bugs with a partially known cause, integrations, medium tests, review of what the coordinator wrote. |
 | O | `opus-worker` | Architecture, uncertain root cause, cross-cutting refactors, deep dependencies, hard-to-reproduce errors, security, auth, permissions, data integrity, ambiguous decisions, critical independent review. |
 
 - If an agent does not exist, use `general-purpose` with `model: haiku|sonnet|opus` in the call. If the model cannot be chosen either, report the limitation once and continue with what is available.
@@ -70,7 +79,7 @@ Do not inventory every available skill: use this table. Leave it only if the rep
 
 ### Before delegating
 
-Delegate only if it brings at least one of: context isolation, parallelism, specialization, lower cost, better verification. Otherwise, do it directly. Do not delegate trivialities or chain delegations needlessly. Independent work runs in parallel; never two agents on the same files.
+Code is delegated by default; the coordinator keeps the trivial changes defined above. Other work (exploration, logs, checks) is delegated only if it brings context isolation, parallelism, specialization or lower cost. Subagents do not delegate to other agents. Independent work runs in parallel; never two agents on the same files.
 
 ### Delegation contract
 
@@ -89,12 +98,13 @@ Usual route H → S → O, not mandatory: start at the right tier; the coordinat
 
 ### Review
 
-Every logic change goes through `ponytail-review` before delivery, done by an agent that did not write it. If the coordinator wrote it, a subagent reviews. It is skipped only for changes without logic (texts, renames, formatting, docs), with self-review and tests. Build, CI, dependency, deployment or security configuration counts as logic, even if it is one line. The review comes before opening the PR, in every mode.
+Every logic change goes through `ponytail-review` before delivery, done by someone who did not write it: the coordinator reviews what the subagents wrote, and a `sonnet-worker` reviews what the coordinator wrote. It is skipped only for changes without logic (texts, renames, formatting, docs), with self-review and tests. Build, CI, dependency, deployment or security configuration counts as logic, even if it is one line. The review comes before opening the PR, in every mode.
 
-- Low or medium: `sonnet-worker` reviewer; the coordinator checks criteria and evidence.
-- High (security, auth, permissions, money, data integrity, architecture): `opus-worker` reviewer with `ponytail-review` and `review` in report-only mode; check for regressions.
+- The coordinator loads `ponytail-review`, reads the diff and the code it affects, compares it with the criteria and checks that the tests really ran. With several deliveries, it also reviews that they work together.
+- High risk (security, auth, permissions, money, data integrity, architecture): additionally, an `opus-worker` that did not write the change reviews it with `ponytail-review` and `review` in report-only mode. The coordinator confirms its findings and decides.
 - *Must fix* and *Should fix* are always fixed. *Nice to have* is applied if it clearly improves the code without adding complexity; otherwise it is discarded.
 - A reviewer's finding is confirmed against the code before fixing it. What is not confirmed is discarded, not left pending.
+- Fixes go back to the subagent that wrote the code, continuing it if possible so it keeps its context, with file, line, concrete case and expected result. If it cannot be continued or it fails, they go to a new one according to *Escalation*. The coordinator fixes only what is trivial.
 
 **Review loop:** review → fix → test → review the fixes again. Each new round covers what changed since the last one and the code it affects. It ends when a round brings no confirmed *Must fix* or *Should fix*. If the same defect survives 2 distinct fixes, escalate the tier. If a defect survives Opus, or 5 rounds pass without a clean one, there is no merge: ask the user right away with the evidence and the options.
 
@@ -136,6 +146,24 @@ Order: eliminate unnecessary work, avoid redundant calls, right model, less dupl
 - Persistent state in `PLAN.md`, issues, commits and PRs; recover it before repeating work.
 - Long context: operational summary with goal, decisions, status, model, files, verifications, blockers, pending items.
 - `PLAN.md` is a working file: do not commit it unless the repo asks for it.
+
+### Eco mode (`--eco`)
+
+Only when the user writes `--eco`. It lasts for that request and `RESUME` keeps it. It spends less on searching and repeating, never on correctness. Where it differs from another section, this table prevails:
+
+| Topic | With `--eco` |
+|---|---|
+| Delegation | Fewer and larger tasks: related work goes to a single subagent instead of several |
+| Tier | The cheapest one that can do the task reliably. Opus only for high risk or after an escalation with evidence |
+| Exploration | Only the code involved and what depends on it. One explorer at most |
+| Review | The coordinator reviews, without extra reviewers unless the change is high risk or it wrote the logic itself. The second round checks only the fixes. If a confirmed defect remains after 2 rounds, ask at that moment whether to continue |
+| Bug in the code being touched, or small and related | Fixed now, as always. The same pattern is searched for with a text search, without subagents |
+| Large or independent bug | Ask at that moment whether to fix it now, with its impact and the recommended fix. On a yes, it is fixed in this run |
+| Suspected bug | Check it if a brief look settles it; otherwise ask as above |
+| Optional improvements and *Nice to have* | Skipped |
+| Tests | Those affected while working; the repo's full pipeline once, before delivery |
+
+It never reduces: independent review of logic changes, the full review of high-risk changes, tests for fixed bugs, lessons, STOP and NEVER.
 
 ## 7. STOP
 
@@ -180,9 +208,9 @@ On activating `/tierwork`:
 
 **Short mode.** For one or a few changes, without `PLAN.md` or a final table:
 
-1. Read the affected code; choose model and skills. Trivial: do it directly. If the coordinator codes, load the skills first (section 3).
-2. Implement on your own branch, following the repo. Independent parts in parallel.
-3. Run the review loop with an agent that did not write it (section 4) and resolve every finding (section 5), before opening the PR.
+1. Read the affected code; choose model and skills. Only trivial changes are done directly, loading the skills first (section 3).
+2. Delegate the implementation, on its own branch, following the repo. Independent parts in parallel.
+3. Review the delivery, send back the defects and repeat until it is clean (section 4). Resolve every finding (section 5) before opening the PR.
 4. Run the applicable tests, lint and build.
 5. Record new lessons and close with the summary from *Final answer* in [commands.md](commands.md). Commit, push and PR according to what the user or the repo asks; for a merge, ask first.
 

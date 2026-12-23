@@ -1,6 +1,6 @@
 # tierwork — commands
 
-The rules in [SKILL.md](SKILL.md) (authority, skills, models, escalation, review, findings, lessons, STOP, NEVER) apply to all of them.
+The rules in [SKILL.md](SKILL.md) (authority, skills, models, escalation, review, findings, lessons, STOP, NEVER) apply to all of them. With `--eco`, the table in SKILL.md, section 6, prevails over these phases.
 
 ## AUTO: [issues or goal]
 
@@ -17,7 +17,7 @@ Phases in order, autonomous except on STOP, through merge and deployment.
 
 Per issue:
 
-1. Choose the H/S/O model and a responsible subagent when worthwhile.
+1. Choose the H/S/O model and delegate to a responsible subagent; the coordinator codes only what is trivial.
 2. Own branch and worktree, using the repo's format; verify isolation.
 3. Reproduce the failure before fixing it when viable; failing test first when applicable.
 4. Code with the skills loaded (SKILL.md, section 3). Fix the root cause with the simplest and safest solution.
@@ -37,11 +37,11 @@ Resolve them according to SKILL.md, section 5. In addition:
 
 ### Phase 4 — Escalate
 
-With evidence (SKILL.md, *Escalation*). The coordinator decides: reassign the model, solve it directly, rethink the scope, consult a skill or mark it BLOCKED. Continue with the independent issues.
+With evidence (SKILL.md, *Escalation*). The coordinator decides: reassign the model, rethink the scope, solve it directly if `opus-worker` could not, consult a skill or mark it BLOCKED. Continue with the independent issues.
 
 ### Phase 5 — Review
 
-Mandatory according to SKILL.md, *Review*: `ponytail-review` by an agent other than the one that coded; for high risk, additionally `review` in report-only mode. Priority: functional defects, regressions, security, data integrity, unmet criteria, accessibility, performance, maintainability. Repeat the review loop until a round is clean; every later change goes through it again.
+Mandatory according to SKILL.md, *Review*: the coordinator reviews every delivery with `ponytail-review` and sends the defects back to whoever wrote it; for high risk, an independent `opus-worker` reviews too. The coordinator gives the final approval. Priority: functional defects, regressions, security, data integrity, unmet criteria, accessibility, performance, maintainability. Repeat the review loop until a round is clean; every later change goes through it again.
 
 ### Phase 6 — Deliver
 
