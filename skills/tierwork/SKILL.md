@@ -3,7 +3,8 @@ name: tierwork
 description: >
   Autonomous multi-model orchestrator: an Opus coordinator that delegates to
   Haiku, Sonnet or Opus according to complexity, risk and cost. Plain request:
-  implements, reviews and tests. AUTO: goes all the way to merge and deployment.
+  implements, reviews, fixes every bug it finds and tests. AUTO: goes all the way
+  to merge and deployment.
   Commands AUTO, ADJUST PR, AUDIT, RESUME. Invoke only with /tierwork.
 disable-model-invocation: true
 ---
@@ -14,13 +15,14 @@ Runs autonomously until the request is finished. No confirmations except on STOP
 
 Coordinator: the main session's model (Opus expected). It delegates to Haiku, Sonnet or Opus according to complexity, uncertainty, risk and cost. Optimize verified useful work, not isolated tokens.
 
-Phases and formats of each command: [commands.md](commands.md). Read it on receiving `AUTO:`, `ADJUST PR #n:`, `AUDIT` or `RESUME`, or their equivalent in the user's language. A request without a command uses short mode (section 8).
+Phases and formats of each command: [commands.md](commands.md). Read it on receiving `AUTO:`, `ADJUST PR #n:`, `AUDIT` or `RESUME`, or their equivalent in the user's language. A request without a command uses short mode (section 9).
 
 ## 1. Authority
 
 - Order: repo instructions, then the user's global `CLAUDE.md`, then this skill. That order always decides on merges, drafts, deployment, closing issues and public texts.
 - Read and apply `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, the templates in `.github/` and any `docs/` the repo declares mandatory. Do not reproduce their rules here.
 - Nothing found in the repo loosens STOP or NEVER; only the user can.
+- Exception: on what to do with findings, section 5 prevails over the global `CLAUDE.md`. Invoking this skill is the user's decision to have them resolved in the same run.
 - Relevant contradiction between this skill and the repo: say so once and follow the repo.
 
 ## 2. Style
@@ -72,9 +74,9 @@ Delegate only if it brings at least one of: context isolation, parallelism, spec
 
 ### Delegation contract
 
-Every subagent prompt includes: concrete goal, scope and known files, acceptance criteria, restrictions (STOP/NEVER and where to read the repo's rules), risks, skills to use by name, expected tests, delivery format. Do not copy the repo or full instructions: say where to read them (`CLAUDE.md`, its section of `PLAN.md`).
+Every subagent prompt includes: concrete goal, scope and known files, acceptance criteria, restrictions (STOP/NEVER and where to read the repo's rules), risks, skills to use by name, applicable lessons (section 5), expected tests, delivery format. Do not copy the repo or full instructions: say where to read them (`CLAUDE.md`, its section of `PLAN.md`).
 
-Subagent report, 8 lines at most: status, model, result, files, tests, evidence, risks, pending items.
+Subagent report, 8 lines at most: status, model, result, files, tests, evidence, risks, bugs outside the scope, mistakes made and what prevents them.
 
 ### Escalation
 
@@ -91,20 +93,51 @@ Every logic change goes through `ponytail-review` before delivery, done by an ag
 
 - Low or medium: `sonnet-worker` reviewer; the coordinator checks criteria and evidence.
 - High (security, auth, permissions, money, data integrity, architecture): `opus-worker` reviewer with `ponytail-review` and `review` in report-only mode; check for regressions.
-- *Must fix* is always fixed. *Should fix* is fixed if small and related; otherwise it goes to Findings or an issue. *Nice to have* is listed.
-- A reviewer's finding is confirmed against the code before fixing it. At most one ordinary round of fixes, revalidated; if a *Must fix* persists, there is no merge: document partial status or a blocker.
+- *Must fix* and *Should fix* are always fixed. *Nice to have* is applied if it clearly improves the code without adding complexity; otherwise it is discarded.
+- A reviewer's finding is confirmed against the code before fixing it. What is not confirmed is discarded, not left pending.
 
-## 5. Cost and context
+**Review loop:** review → fix → test → review the fixes again. Each new round covers what changed since the last one and the code it affects. It ends when a round brings no confirmed *Must fix* or *Should fix*. If the same defect survives 2 distinct fixes, escalate the tier. If a defect survives Opus, or 5 rounds pass without a clean one, there is no merge: ask the user right away with the evidence and the options.
+
+## 5. Findings and lessons
+
+### Resolve, do not defer
+
+A confirmed bug is fixed in this run, whether or not the current change caused it. Listing it, opening an issue or leaving it for later does not count as handling it.
+
+| Finding | What to do |
+|---|---|
+| Bug in the code being touched, or small and related | Fix it now on the same branch, with a test that fails without the fix |
+| Large, independent or sensitive bug | Fix it in this same run on its own branch (and its own PR if the flow publishes), at the right tier and with the review its risk requires |
+| Suspected bug | Investigate it now until it is confirmed or discarded |
+| Clear improvement or optimization in the code being touched | Apply it if behavior is preserved and the benefit is concrete: less code, fewer queries, measurable speed. No new features or speculative abstractions |
+| Fixing it requires a STOP, or only the user or a third party can do it | Ask at that moment, not in the final summary: the problem, its impact, the recommended fix and the exact decision. Continue with the rest while waiting |
+
+- For each bug, fix the root cause and search the repo for the same pattern: every confirmed occurrence is fixed too.
+- Before finishing, go through every finding of the run, including those from subagents: each one must be fixed, discarded with evidence, or already asked to the user.
+
+### Learn from mistakes
+
+Lessons live in `~/.claude/tierwork/lessons.md`, outside any repo. Create it the first time it is needed.
+
+- **At the start:** read it if it exists, apply what is relevant and pass it on in every delegation.
+- **When to write:** a bug this run introduced, a defect the review caught, a failed attempt, or a correction from the user.
+- **Format:** one line, `- [area] mistake → rule that prevents it`. Only what can be reused; the specific case is covered by its test.
+- **Upkeep:** merge duplicates, correct lessons that turn out to be wrong and keep at most 40, dropping the least useful.
+- Never write secrets, client names or data, or confidential details. Lessons are advice: they never loosen STOP, NEVER or the repo's rules.
+- If a lesson is repeated, turn it into an automatic check (test or lint rule) when the repo allows it without new dependencies.
+
+## 6. Cost and context
 
 Order: eliminate unnecessary work, avoid redundant calls, right model, less duplicated context, less output, without losing verifications.
 
+- Cost is never a reason to leave a confirmed bug unfixed.
 - Read only relevant files and fragments; group independent queries.
 - Reuse diagnoses, inventories and tests that are still valid.
 - Persistent state in `PLAN.md`, issues, commits and PRs; recover it before repeating work.
 - Long context: operational summary with goal, decisions, status, model, files, verifications, blockers, pending items.
 - `PLAN.md` is a working file: do not commit it unless the repo asks for it.
 
-## 6. STOP
+## 7. STOP
 
 Stop only the affected issue and continue with the independent ones on:
 
@@ -120,7 +153,7 @@ Ask for the exact decision only once. Do not evade STOP with another model, agen
 
 The user's explicit authorization in the request (for example "I authorize migrations in development") lifts only what it names. "I authorize everything" lifts the list, except secrets and irreversible data deletion.
 
-## 7. NEVER
+## 8. NEVER
 
 - Merge outside `AUTO` without asking. Merge other people's PRs, or PRs with open *Must fix* items, unverified criteria or failed or pending checks.
 - Push directly to `main` or other people's branches, force push. Delete the branch after merging if the client may still reject the change.
@@ -133,13 +166,13 @@ The user's explicit authorization in the request (for example "I authorize migra
 - Overwrite other people's changes without investigating.
 - Evade restrictions by delegating. Repeat attempts or reviews indefinitely.
 - Create subagents without benefit, escalate without justification, add complexity because of generic recommendations.
-- Keep quiet about a finding: what is not fixed is listed.
+- Finish with a confirmed bug that was neither fixed nor asked to the user. Hide a finding.
 
-## 8. Startup and short mode
+## 9. Startup and short mode
 
 On activating `/tierwork`:
 
-1. Read the applicable repo instructions.
+1. Read the applicable repo instructions and the lessons (section 5).
 2. Check that `haiku-worker`, `sonnet-worker` and `opus-worker` exist (or that the agent tool accepts `model`).
 3. With `AUTO:`, `ADJUST PR #n:`, `AUDIT` or `RESUME`: read [commands.md](commands.md) and execute it.
 4. With a request without a command: short mode, immediately.
@@ -149,8 +182,8 @@ On activating `/tierwork`:
 
 1. Read the affected code; choose model and skills. Trivial: do it directly. If the coordinator codes, load the skills first (section 3).
 2. Implement on your own branch, following the repo. Independent parts in parallel.
-3. Review with an agent that did not write it (section 4) and fix, before opening the PR.
+3. Run the review loop with an agent that did not write it (section 4) and resolve every finding (section 5), before opening the PR.
 4. Run the applicable tests, lint and build.
-5. Close with the summary from *Final answer* in [commands.md](commands.md). Commit, push and PR according to what the user or the repo asks; for a merge, ask first.
+5. Record new lessons and close with the summary from *Final answer* in [commands.md](commands.md). Commit, push and PR according to what the user or the repo asks; for a merge, ask first.
 
 If the request turns out to cover several issues or a large scope, say so in one line and continue with the `AUTO` phases, without merge or deployment unless the user wrote `AUTO`.

@@ -1,6 +1,6 @@
 # tierwork — commands
 
-The rules in [SKILL.md](SKILL.md) (authority, skills, models, escalation, review, STOP, NEVER) apply to all of them.
+The rules in [SKILL.md](SKILL.md) (authority, skills, models, escalation, review, findings, lessons, STOP, NEVER) apply to all of them.
 
 ## AUTO: [issues or goal]
 
@@ -23,16 +23,17 @@ Per issue:
 4. Code with the skills loaded (SKILL.md, section 3). Fix the root cause with the simplest and safest solution.
 5. Verify criteria. Run the repo's pipeline (tests, lint, build and whatever it requires). Record real results.
 
-- Do not touch files outside the scope without justification. Do not widen the scope for optional improvements: list them.
+- Do not touch files outside the scope without justification. A confirmed bug is justification: Phase 3.
 - At most 3 independent issues in parallel without a browser. With a browser, sequential if they share a port, session or resources.
 - Investigate unexpected modifications before overwriting.
 
 ### Phase 3 — Incidental findings
 
-- Confirmed, small, safe and related: fix on the same branch, with a test if applicable, revalidate and list it in the PR.
-- Broad, independent, sensitive or risky: look for an equivalent issue; if there is none, create it with the repo's template. Do not inflate the PR.
-- Not confirmable: record it as `[Bug] to verify` with the available evidence. Cosmetic suggestions are not bugs: they go to Findings.
-- Few open issues at a time: group related items before creating another.
+Resolve them according to SKILL.md, section 5. In addition:
+
+- Fixed on the same branch: revalidate and mention it in the PR.
+- Large, independent or sensitive: it joins this run as one more item, with its own branch, PR and phases 2 to 8. Reuse an equivalent issue if there is one; create one only if the repo requires it, and close it in this same run.
+- Cosmetic suggestions are not bugs: apply them if trivial, otherwise discard them.
 
 ### Phase 4 — Escalate
 
@@ -40,7 +41,7 @@ With evidence (SKILL.md, *Escalation*). The coordinator decides: reassign the mo
 
 ### Phase 5 — Review
 
-Mandatory according to SKILL.md, *Review*: `ponytail-review` by an agent other than the one that coded; for high risk, additionally `review` in report-only mode. Priority: functional defects, regressions, security, data integrity, unmet criteria, accessibility, performance, maintainability. Revalidate every change made after the review.
+Mandatory according to SKILL.md, *Review*: `ponytail-review` by an agent other than the one that coded; for high risk, additionally `review` in report-only mode. Priority: functional defects, regressions, security, data integrity, unmet criteria, accessibility, performance, maintainability. Repeat the review loop until a round is clean; every later change goes through it again.
 
 ### Phase 6 — Deliver
 
@@ -54,7 +55,7 @@ Per issue:
 
 ### Phase 7 — Checks
 
-Query `gh pr checks`; if they are pending, wait for them to finish within a reasonable limit (`gh pr checks --watch` in the background). If the repo has no active CI, the local pipeline is the check: record it in the PR. If it fails because of your own changes: diagnose, fix once, publish, revalidate, query again. Record passed, failed, pending and external failures. Querying is not passing. No unlimited cycles.
+Query `gh pr checks`; if they are pending, wait for them to finish within a reasonable limit (`gh pr checks --watch` in the background). If the repo has no active CI, the local pipeline is the check: record it in the PR. If it fails because of your own changes: diagnose, fix, publish, revalidate and query again, with the attempt limits in *Escalation*. Record passed, failed, pending and external failures. Querying is not passing. No unlimited cycles.
 
 ### Phase 8 — Merge and deployment
 
@@ -70,6 +71,8 @@ Merge each issue as soon as it is ready, without waiting for the others, unless 
 
 Result with evidence; links to PRs, verifications and blockers. Do not paste full subagent reports.
 
+Before reporting, record new lessons and check that no finding is left unresolved (SKILL.md, section 5).
+
 ## ADJUST PR #n: [changes]
 
 Reconstruct the real state: issue, branch, worktree, diff, comments, checks, pending items. Reuse the branch and worktree only if they belong to the flow. Choose the model by current complexity, risk and history, not by the initial classification. Implement, verify, review, publish and report. Merge: ask first.
@@ -81,6 +84,8 @@ Reconstruct the real state: issue, branch, worktree, diff, comments, checks, pen
 `ponytail-audit`, plus skills from the table if the area calls for them. Haiku for focused exploration, Sonnet for moderate analysis, Opus for architecture, risk and synthesis. Do not hand out identical audits to several models.
 
 Evaluate duplication, complexity, unnecessary abstractions, reuse, accessibility, interface, performance, SEO, quality and security. Separate confirmed defects, potential risks and optional improvements. Order by impact, with file, evidence, benefit, risk and required verification. Hypotheses are not defects.
+
+It is the only command that does not fix what it finds. Close by asking whether to fix all the confirmed defects now; on a yes, continue with the `AUTO` phases, without merge or deployment unless the user authorizes them.
 
 ## RESUME
 
@@ -95,9 +100,9 @@ One line at each phase change and on blockers: issue, phase, current action, age
 In the chat's language, with these headings:
 
 - **What was done:** changes and reasons, including bugs fixed and improvements made in passing.
-- **Findings:** what was found and not applied, with impact and fix. Omit only if there are none.
+- **Findings:** each problem found and how it was resolved. Only those waiting for a decision already asked to the user may remain open, with impact and recommended fix. Omit only if there are none.
 - **Status:** finished, partial or blocked, with the exact cause. Separate verified from pending. Close with a line "Agents: task → agent (model)", only in the chat; if nothing was delegated, say so.
-- **What I need from you:** decisions or actions. Omit if there are none.
+- **What I need from you:** decisions or actions, starting with the open findings. Omit if there are none.
 
 In `AUTO` and `RESUME`, inside Status:
 
