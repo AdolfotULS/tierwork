@@ -4,7 +4,7 @@ The rules in [SKILL.md](SKILL.md) (authority, skills, models, escalation, review
 
 ## AUTO: [issues or goal]
 
-Phases in order, autonomous except on STOP, through merge and deployment.
+Phases in order, autonomous except on STOP, through merge and deployment. If the request limits a phase (for example "no PRs" or "do not merge"), skip only what it names and complete the rest.
 
 ### Phase 1 — Read and plan
 
@@ -67,6 +67,15 @@ Merge each issue as soon as it is ready, without waiting for the others, unless 
 4. Test the deployment end to end and check that the issue was closed. If it fails: report immediately and propose the rollback.
 5. Update the branches still open with the base and repeat their tests before merging them.
 
+### Before closing
+
+Finishing the plan is not a reason to stop. Go through this list, do whatever it turns up and start it again. Close only when a full pass finds nothing, or when the user's end time arrives:
+
+1. Every item of the request and of `PLAN.md` is done, or blocked by a cause you can name: a STOP, a prohibition from the user, missing credentials or content, or a third party. "It takes long", "it is minor" and "it is a known limit" are not causes.
+2. Draft the final answer and reread it. Every problem, limit, risk or manual step in it that you are allowed to fix is work: do it now instead of reporting it.
+3. No permitted step is left as a question. If the request or `AUTO` authorizes it (commit, PR, merge, deployment), do it. If the user forbade it, do not offer it as a closing question: say in *Status* that it was left out as requested.
+4. If the user gave an end time and there is time left, review the finished work again with a different focus each time: edge cases, concurrency, security, performance, missing tests. Fix what is confirmed. If a full pass over all of them finds nothing, close and say so. With `--eco`, a single pass.
+
 ### Phase 9 — Report
 
 Result with evidence; links to PRs, verifications and blockers. Do not paste full subagent reports.
@@ -89,7 +98,7 @@ It is the only command that does not fix what it finds. Close by asking whether 
 
 ## RESUME
 
-Reconstruct the state from `PLAN.md`, issues, branches, worktrees, PRs, checks and evidence. Identify completed, pending, blocked and invalidated phases, models used and previous escalations. Do not repeat valid work or duplicate issues, branches or PRs. Reevaluate the model only if complexity, risk or circumstances change. It keeps the original command's permissions: merge without asking only if that was `AUTO`.
+Reconstruct the state from `PLAN.md`, issues, branches, worktrees, PRs, checks and evidence. Identify completed, pending, blocked and invalidated phases, models used and previous escalations. Do not repeat valid work or duplicate issues, branches or PRs. Reevaluate the model only if complexity, risk or circumstances change. It keeps the original command's permissions and limits: merge without asking only if that was `AUTO` and the user did not forbid it. If that was `AUTO`, *Before closing* applies too.
 
 ## Progress
 
@@ -100,7 +109,7 @@ One line at each phase change and on blockers: issue, phase, current action, age
 In the chat's language, with these headings:
 
 - **What was done:** changes and reasons, including bugs fixed and improvements made in passing.
-- **Findings:** each problem found and how it was resolved. Only those waiting for a decision already asked to the user may remain open, with impact and recommended fix. Omit only if there are none.
+- **Findings:** each problem found and how it was resolved. Only those waiting for a decision from the user (already asked, or recorded in an unattended run) may remain open, with impact, recommended fix and the exact reason it could not be done. No separate "known limits" list. Omit only if there are none.
 - **Status:** finished, partial or blocked, with the exact cause. Separate verified from pending. Close with a line "Agents: task → agent (model)", only in the chat; if nothing was delegated, say so.
 - **What I need from you:** decisions or actions, starting with the open findings. Omit if there are none.
 

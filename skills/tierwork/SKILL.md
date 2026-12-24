@@ -124,6 +124,7 @@ A confirmed bug is fixed in this run, whether or not the current change caused i
 
 - For each bug, fix the root cause and search the repo for the same pattern: every confirmed occurrence is fixed too.
 - Before finishing, go through every finding of the run, including those from subagents: each one must be fixed, discarded with evidence, or already asked to the user.
+- Another name does not change what it is: a "known limit", "minor issue", "operational note" or "pending item" that describes wrong behavior is a finding and follows the table. A manual step the user would have to remember is one too, if code can do it.
 
 ### Learn from mistakes
 
@@ -177,7 +178,7 @@ Stop only the affected issue and continue with the independent ones on:
 - Touching production outside the repo's normal deployment: data, RLS, Edge Functions, sensitive configuration.
 - A skill or tool requests a restricted operation.
 
-Ask for the exact decision only once. Do not evade STOP with another model, agent, tool or procedure.
+Ask for the exact decision only once; in an unattended run, record it instead (section 9). Do not evade STOP with another model, agent, tool or procedure.
 
 The user's explicit authorization in the request (for example "I authorize migrations in development") lifts only what it names. "I authorize everything" lifts the list, except secrets and irreversible data deletion.
 
@@ -194,7 +195,7 @@ The user's explicit authorization in the request (for example "I authorize migra
 - Overwrite other people's changes without investigating.
 - Evade restrictions by delegating. Repeat attempts or reviews indefinitely.
 - Create subagents without benefit, escalate without justification, add complexity because of generic recommendations.
-- Finish with a confirmed bug that was neither fixed nor asked to the user. Hide a finding.
+- Finish with a confirmed bug that was neither fixed nor asked to the user (or recorded, in an unattended run). Hide a finding.
 
 ## 9. Startup and short mode
 
@@ -215,3 +216,9 @@ On activating `/tierwork`:
 5. Record new lessons and close with the summary from *Final answer* in [commands.md](commands.md). Commit, push and PR according to what the user or the repo asks; for a merge, ask first.
 
 If the request turns out to cover several issues or a large scope, say so in one line and continue with the `AUTO` phases, without merge or deployment unless the user wrote `AUTO`.
+
+**Unattended run.** In any mode, when the user says they will be away or not to ask:
+
+- Where this skill says to ask about a technical choice or a large bug (also with `--eco`), decide from the repo's documents and the context, choosing the safest option that is easiest to revert. Record the decision, the reason and how to revert it in `PLAN.md`.
+- Silence is not authorization: STOP and NEVER still apply, there is no merge outside `AUTO`, and a change that did not pass the review loop stays out of the delivered branch. Leave that item recorded with your recommendation and continue with the rest.
+- If the user gave an end time, keep working until then. Check the real clock, and before closing earlier go through *Before closing* in [commands.md](commands.md).

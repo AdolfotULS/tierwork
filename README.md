@@ -12,6 +12,12 @@ A Claude Code skill that turns the main session into a coordinator. It delegates
 | `/tierwork AUDIT` | Read-only audit of the repo. Offers to fix the defects at the end. |
 | `/tierwork RESUME` | Picks up interrupted work from its real state. |
 
+### Unattended runs
+
+Say in the request that you will be away, and until when: `/tierwork AUTO: <goal>. I am away until 09:00, do not ask me anything.` It then takes the reversible decisions itself and records them in `PLAN.md`, leaves blocked items with a recommendation, and uses the remaining time to review the finished work again.
+
+`AUTO` respects the limits you write. If you say "open no PRs", it will not open or merge any.
+
 ### Eco mode
 
 Add `--eco` to any command to use fewer tokens, for example `/tierwork --eco <request>`.
