@@ -22,7 +22,7 @@ Runs autonomously until the request is finished. No confirmations except on STOP
 4. Sends the defects back to be fixed and reviews again until it is clean.
 5. Gives the final approval, which is never delegated, and answers to the user.
 
-It writes code itself only when the change is trivial (a few lines, already located, low risk) or when `opus-worker` could not solve it. Optimize verified useful work, not isolated tokens.
+It writes code itself only when the change is trivial (a few lines, already located, low risk) or when `opus-worker` could not solve it and the session runs on Opus or higher. Optimize verified useful work, not isolated tokens.
 
 Phases and formats of each command: [commands.md](commands.md). Read it on receiving `AUTO:`, `ADJUST PR #n:`, `AUDIT` or `RESUME`, or their equivalent in the user's language. A request without a command uses short mode (section 9). `--eco` works with any of them (section 6).
 
@@ -75,7 +75,7 @@ Do not inventory every available skill: use this table. Leave it only if the rep
 | S | `sonnet-worker` | Regular implementation, medium components, bounded refactors, bugs with a partially known cause, integrations, medium tests, review of what the coordinator wrote. |
 | O | `opus-worker` | Architecture, uncertain root cause, cross-cutting refactors, deep dependencies, hard-to-reproduce errors, security, auth, permissions, data integrity, ambiguous decisions, critical independent review. |
 
-- If an agent does not exist, use `general-purpose` with `model: haiku|sonnet|opus` in the call. If the model cannot be chosen either, report the limitation once and continue with what is available.
+- If an agent does not exist, use `general-purpose` with `model: haiku|sonnet|opus` in the call, and put in its prompt the edit rule (section 3) and the denied-permission rule (section 7). If the model cannot be chosen either, report the limitation once and continue with what is available.
 - File count is a signal, not a rule. Do not always start with Haiku. Do not use Opus for routine work that a cheap model does reliably. Never give Haiku architecture decisions, sensitive changes or complex diagnoses to save money.
 
 ### Before delegating
@@ -181,9 +181,9 @@ Stop only the affected issue and continue with the independent ones on:
 
 Ask for the exact decision only once; in an unattended run, record it instead (section 9). Do not evade STOP with another model, agent, tool or procedure.
 
-**Denied permission.** If the permission system denies a command, the denied action is not done by other means: not with another tool, in smaller steps or by another agent. If the denial message itself says how to resubmit, follow it. The subagent finishes everything that does not depend on it and reports the exact command, the reason given and what is left. The coordinator continues with all the independent work and only then asks the user once, saying what the action would do and where. In an unattended run it is recorded instead.
-
 The user's explicit authorization in the request (for example "I authorize migrations in development") lifts only what it names. "I authorize everything" lifts the list, except secrets and irreversible data deletion.
+
+**Denied permission.** If the permission system denies a command, the denied action is not done by other means: not with another tool, in smaller steps or by another agent. If the denial message itself says how to resubmit, follow it. The subagent finishes everything that does not depend on it and reports the exact command, the reason given and what is left. The coordinator continues with all the independent work and only then asks the user once, saying what the action would do and where. In an unattended run it is recorded instead.
 
 ## 8. NEVER
 
@@ -222,6 +222,6 @@ If the request turns out to cover several issues or a large scope, say so in one
 
 **Unattended run.** In any mode, when the user says they will be away or not to ask:
 
-- Where this skill says to ask about a technical choice or a large bug (also with `--eco`), decide from the repo's documents and the context, choosing the safest option that is easiest to revert. Record the decision, the reason and how to revert it in `PLAN.md`.
+- Where this skill says to ask about a technical choice or a large bug (also with `--eco`), decide from the repo's documents and the context, choosing the safest option that is easiest to revert. Record the decision, the reason and how to revert it in `PLAN.md`, creating it if needed, also in short mode.
 - Silence is not authorization: STOP and NEVER still apply, there is no merge outside `AUTO`, and a change that did not pass the review loop stays out of the delivered branch. Leave that item recorded with your recommendation and continue with the rest.
 - If the user gave an end time, keep working until then. Check the real clock, and before closing earlier go through *Before closing* in [commands.md](commands.md).
