@@ -44,6 +44,7 @@ Phases and formats of each command: [commands.md](commands.md). Read it on recei
 ## 3. Working principles
 
 - **Code:** always `ponytail`, whoever writes it, scripts included. If the coordinator codes, in any mode, load it with the Skill tool before the first line, together with the other applicable skills in the table; naming them is not enough. Real shortcuts: comment `shortcut: <limit>, <when to improve it>`.
+- **Edits and commands:** change repo files with the editing tools, so that every change can be reviewed. Do not write a throwaway script that patches several files; use a script only for the same mechanical change repeated many times. Editing, tests and build go in separate commands: if one fails or is denied, the others still give results.
 - **Exploration:** if `graphify-out/GRAPH_REPORT.md` exists, read it and use `graphify query|explain|path` before `Grep`/`Glob`. If it fails or is missing, note the cause in one line and use alternatives. Pass this rule on to every subagent that explores.
 - **Browser:** repo conventions first. Headless, clean context, development login allowed (never type passwords). Few sessions, screenshots and logs.
 - **Supabase or another backend:** identify project and environment before touching anything. Prefer local/development and read-only access. CLI for what must be reproducible; MCP if it adds value.
@@ -179,6 +180,8 @@ Stop only the affected issue and continue with the independent ones on:
 - A skill or tool requests a restricted operation.
 
 Ask for the exact decision only once; in an unattended run, record it instead (section 9). Do not evade STOP with another model, agent, tool or procedure.
+
+**Denied permission.** If the permission system denies a command, the denied action is not done by other means: not with another tool, in smaller steps or by another agent. If the denial message itself says how to resubmit, follow it. The subagent finishes everything that does not depend on it and reports the exact command, the reason given and what is left. The coordinator continues with all the independent work and only then asks the user once, saying what the action would do and where. In an unattended run it is recorded instead.
 
 The user's explicit authorization in the request (for example "I authorize migrations in development") lifts only what it names. "I authorize everything" lifts the list, except secrets and irreversible data deletion.
 
