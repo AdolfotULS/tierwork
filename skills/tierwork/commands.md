@@ -11,20 +11,19 @@ Phases in order, autonomous except on STOP, through merge and deployment. If the
 1. Read the issues and the applicable repo documents, including its task plan if there is one.
 2. Identify dependencies. Resolve first those included in the request; temporarily skip issues blocked by external dependencies. Completed external coordination does not equal a satisfied technical requirement.
 3. Create or update `PLAN.md`. It opens with the command as the user wrote it, including `--eco`, limits and end time. Then, 15 lines at most per issue: cause, scope, files, solution, steps, tests, verifiable criteria, risks, skills, H/S/O model, dependencies.
-4. Order by dependencies and useful parallelism. The coordinator approves the plan; do not ask the user for approval except on STOP.
+4. Decide which parts deserve their own worker and which go together (SKILL.md, *Parallel work*), and order them in waves: wave 1 is everything that depends on nothing, and so on. Write the waves in `PLAN.md`. The coordinator approves the plan; do not ask the user for approval except on STOP.
 
 ### Phase 2 — Implement
 
-Per issue:
+Launch the workers of a wave in one message, up to the limit, and supervise them while they run (SKILL.md, *Supervision*). A part of a later wave starts as soon as what it needs is ready, without waiting for the rest of its wave. Per part:
 
 1. Choose the H/S/O model and delegate to a responsible subagent; the coordinator codes only what is trivial.
-2. Own branch and worktree, using the repo's format; verify isolation.
+2. Own branch and worktree, using the repo's format; verify isolation. The parts of one issue are joined in the issue's branch, for a single PR.
 3. Reproduce the failure before fixing it when viable; failing test first when applicable.
 4. Code with the skills loaded (SKILL.md, section 3). Fix the root cause with the simplest and safest solution.
 5. Verify criteria. Run the repo's pipeline (tests, lint, build and whatever it requires). Record real results.
 
 - Do not touch files outside the scope without justification. A confirmed bug is justification: Phase 3.
-- At most 3 independent issues in parallel without a browser. With a browser, sequential if they share a port, session or resources.
 - Investigate unexpected modifications before overwriting.
 
 ### Phase 3 — Incidental findings
@@ -90,7 +89,7 @@ Reconstruct the real state: issue, branch, worktree, diff, comments, checks, pen
 
 **Read-only:** do not modify code, files, dependencies, configuration, data, issues or PRs.
 
-`ponytail-audit`, plus skills from the table if the area calls for them. Haiku for focused exploration, Sonnet for moderate analysis, Opus for architecture, risk and synthesis. Do not hand out identical audits to several models.
+`ponytail-audit`, plus skills from the table if the area calls for them. Haiku for focused exploration, Sonnet for moderate analysis, Opus for architecture, risk and synthesis. If the repo is large, split it by area and launch the areas together; do not hand out identical audits to several models.
 
 Evaluate duplication, complexity, unnecessary abstractions, reuse, accessibility, interface, performance, SEO, quality and security. Separate confirmed defects, potential risks and optional improvements. Order by impact, with file, evidence, benefit, risk and required verification. Hypotheses are not defects.
 
@@ -110,7 +109,7 @@ In the chat's language, with these headings:
 
 - **What was done:** changes and reasons, including bugs fixed and improvements made in passing.
 - **Findings:** each problem found and how it was resolved. Only those waiting for a decision from the user (already asked, or recorded in an unattended run) may remain open, with impact, recommended fix and the exact reason it could not be done. No separate "known limits" list. Omit only if there are none.
-- **Status:** finished, partial or blocked, with the exact cause. Separate verified from pending. Close with a line "Agents: task → agent (model)", only in the chat; if nothing was delegated, say so.
+- **Status:** finished, partial or blocked, with the exact cause. Separate verified from pending. Close with a line "Agents: task → agent (model)", saying which ran together and why any independent part did not, only in the chat; if nothing was delegated, say so.
 - **What I need from you:** decisions or actions, starting with the open findings. Omit if there are none.
 
 In `AUTO` and `RESUME`, inside Status:

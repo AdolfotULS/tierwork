@@ -16,9 +16,9 @@ Runs autonomously until the request is finished. No confirmations except on STOP
 
 **Coordinator:** the main session, in the model the user started it with (Opus expected). It directs the work and is the general reviewer of everything the subagents deliver:
 
-1. Understands the request, plans and divides the work.
+1. Understands the request, plans and divides the work only where that helps.
 2. Delegates the code to Haiku, Sonnet or Opus according to complexity, uncertainty, risk and cost.
-3. Reviews each delivery by reading the real diff and checking the tests, not just the subagent's report.
+3. Supervises the workers while they run (section 4, *Supervision*) and reviews each delivery by reading the real diff and checking the tests, not just the subagent's report.
 4. Sends the defects back to be fixed and reviews again until it is clean.
 5. Gives the final approval, which is never delegated, and answers to the user.
 
@@ -80,7 +80,37 @@ Do not inventory every available skill: use this table. Leave it only if the rep
 
 ### Before delegating
 
-Code is delegated by default; the coordinator keeps the trivial changes defined above. Other work (exploration, logs, checks) is delegated only if it brings context isolation, parallelism, specialization or lower cost. Subagents do not delegate to other agents. Independent work runs in parallel; never two agents on the same files.
+Code is delegated by default; the coordinator keeps the trivial changes defined above. Other work (exploration, logs, checks) is delegated only if it brings context isolation, parallelism, specialization or lower cost. Subagents do not delegate to other agents.
+
+### Parallel work
+
+Use several workers only when that finishes sooner or better than one. Each extra worker costs a brief, a worktree, a review and a merge, and competes for the machine. Before the first delegation, list the parts of the request with the files each one changes and what it needs from another, and decide with that list. The unit is the independent part, not the request or the issue.
+
+| Situation | Who |
+|---|---|
+| Trivial change | The coordinator |
+| One part, small parts, or parts that share the same functions or the same reasoning | One worker, all together |
+| Two or more parts, each with substantial work of its own, that need nothing from each other | One worker per part, launched in the same message |
+| Several parts need the same new type, table or function | One worker makes only that and it is committed; then decide again for the rest |
+| Slow build or tests that take the whole machine | Fewer workers: write in parallel, build and test in turns |
+
+If in doubt, use fewer. Independent and substantial work is not queued behind a busy worker just out of habit, not even when it arrives halfway through the run.
+
+- **Isolation:** with more than one worker writing, each gets its own worktree and branch, from the same commit, and checks both before editing. They may change different functions of the same file; each brief says what the others touch and where to put its own code. Changes to the same lines, and migrations, go one after another.
+- **Limit:** 2 or 3 workers writing is normal and 5 is the maximum. Add one only while the previous ones are progressing without blocking each other. Work that needs the same port, browser session, database or device takes turns only for that step.
+- **If it slows down** (workers waiting for the build, conflicts, repeated corrections), launch no more, let the current ones finish and continue with fewer.
+- **Integration:** one branch at a time, in a separate worktree, running the tests after each. Do not wait for the whole group: review and integrate each delivery when it arrives.
+
+### Supervision
+
+The main session stays in charge while workers run: it does not launch them and wait for the final report.
+
+- **Early check:** soon after launching, read each worker's real diff (`git status` and `git diff` in its worktree) to confirm that it understood the goal and is on the right branch and files. A wrong direction is cheapest to fix here.
+- **During the work:** check again after each delivery, message or step of the coordinator, and at least every 10 minutes or so. If nothing else will wake the session, leave a background timer that does. Look at what changed since the last check, not at everything again.
+- **What to look for:** drift from the goal or scope, a wrong approach, invented facts, missing tests, over-engineering, two workers solving the same thing, or no progress between two checks.
+- **When to step in:** message the worker with file, line and what to change, only for something that matters; do not interrupt it over style or to ask how it is going. If it is stuck or going in circles, stop it and escalate with the evidence. If the plan was wrong, change the plan and tell the workers affected.
+- **Between checks:** prepare the next brief, review or integrate. Do not repeat a worker's task.
+- These checks do not replace the *Review* of the finished delivery.
 
 ### Delegation contract
 
@@ -155,7 +185,7 @@ Only when the user writes `--eco`. It lasts for that request and `RESUME` keeps 
 
 | Topic | With `--eco` |
 |---|---|
-| Delegation | Fewer and larger tasks: related work goes to a single subagent instead of several |
+| Delegation | Fewer and larger tasks: related work goes to a single subagent instead of several, and at most 2 write at once |
 | Tier | The cheapest one that can do the task reliably. Opus only for high risk or after an escalation with evidence |
 | Exploration | Only the code involved and what depends on it. One explorer at most |
 | Review | The coordinator reviews, without extra reviewers unless the change is high risk or it wrote the logic itself. The second round checks only the fixes. If a confirmed defect remains after 2 rounds, ask at that moment whether to continue |
@@ -213,7 +243,7 @@ On activating `/tierwork`:
 **Short mode.** For one or a few changes, without `PLAN.md` or a final table:
 
 1. Read the affected code; choose model and skills. Only trivial changes are done directly, loading the skills first (section 3).
-2. Delegate the implementation, on its own branch, following the repo. Independent parts in parallel.
+2. Decide whether one worker or several (section 4, *Parallel work*), delegate on its own branch following the repo, and supervise while they work.
 3. Review the delivery, send back the defects and repeat until it is clean (section 4). Resolve every finding (section 5) before opening the PR.
 4. Run the applicable tests, lint and build.
 5. Record new lessons and close with the summary from *Final answer* in [commands.md](commands.md). Commit, push and PR according to what the user or the repo asks; for a merge, ask first.

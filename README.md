@@ -38,8 +38,8 @@ It only runs when you invoke it. Deleting data, migrations, dependency changes, 
 
 ## How it works
 
-1. Your session (Opus recommended) is the coordinator: it plans and divides the work.
-2. The subagents write the code, each in the cheapest model that can do it well.
+1. Your session (Opus recommended) is the coordinator: it plans the work and uses several subagents at once only when that finishes sooner or better than one (usually 2 or 3, at most 5; 2 with `--eco`).
+2. The subagents write the code, each in the cheapest model that can do it well. The coordinator checks their real changes while they work and corrects the course early.
 3. The coordinator reads the real diff of each delivery and checks the tests.
 4. Defects go back to the subagent that wrote the code, or to a stronger one if it fails.
 5. The coordinator gives the final approval. High-risk changes also get a second review by an independent Opus.
