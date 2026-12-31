@@ -7,14 +7,14 @@ A Claude Code skill that turns the main session into a coordinator. It delegates
 | Command | What it does |
 |---|---|
 | `/tierwork <request>` | Implements, reviews, fixes what it finds and tests one or a few changes. Asks before merging. |
-| `/tierwork AUTO: <issues or goal>` | Plans, implements, reviews, opens PRs, **merges and deploys** without asking. |
+| `/tierwork AUTO: <issues or goal>` | Plans, implements, reviews, opens PRs, **merges and deploys** without asking. When in doubt it takes the best option and tells you at the end. |
 | `/tierwork ADJUST PR #n: <changes>` | Applies changes to an existing PR. |
 | `/tierwork AUDIT` | Read-only audit of the repo. Offers to fix the defects at the end. |
 | `/tierwork RESUME` | Picks up interrupted work from its real state. |
 
 ### Unattended runs
 
-Say in the request that you will be away, and until when: `/tierwork AUTO: <goal>. I am away until 09:00, do not ask me anything.` It then takes the reversible decisions itself and records them in `PLAN.md`, leaves blocked items with a recommendation, and uses the remaining time to review the finished work again.
+Say in the request that you will be away, and until when: `/tierwork AUTO: <goal>. I am away until 09:00, do not ask me anything.` It then records its decisions in `PLAN.md`, leaves blocked items with a recommendation, and uses the remaining time to review the finished work again.
 
 `AUTO` respects the limits you write. If you say "open no PRs", it will not open or merge any.
 
@@ -25,8 +25,8 @@ Add `--eco` to any command to use fewer tokens, for example `/tierwork --eco <re
 | | Normal | `--eco` |
 |---|---|---|
 | Bugs in the code being touched | Fixed | Fixed |
-| Large or unrelated bugs | Fixed in the same run | Asks right away whether to fix them |
-| Review rounds | Up to 5 | Up to 2, then asks |
+| Large or unrelated bugs | Fixed in the same run | Asks right away whether to fix them (`AUTO` fixes them) |
+| Review rounds | Up to 5 | Up to 2, then asks (`AUTO` continues up to 5) |
 | Optional improvements | Applied if the benefit is concrete | Skipped |
 | High-risk changes | Full review | Full review |
 
@@ -34,7 +34,11 @@ The coordinator uses your session's model, which the skill cannot change. To sav
 
 ### When it stops
 
-It only runs when you invoke it. Deleting data, migrations, dependency changes, secrets and production changes outside the normal deployment stop the affected issue until you decide. The full list is in [SKILL.md](skills/tierwork/SKILL.md).
+It only runs when you invoke it. Deleting data, migrations, dependency changes, secrets and production changes outside the normal deployment stop the affected issue until you decide.
+
+With `AUTO` it stops for less: it decides doubts, approaches, needed dependencies, and migrations in development or without data loss in the normal deployment. It still leaves to you unrecoverable deletions, secrets, production outside the normal deployment, money, messages to third parties, credentials, denied permissions and any approval you ask for in the request. It finishes everything else first and asks about those together at the end.
+
+The full list is in [SKILL.md](skills/tierwork/SKILL.md).
 
 ## How it works
 
@@ -48,7 +52,7 @@ The coordinator codes only trivial changes, and another agent reviews them if th
 
 ## Findings and lessons
 
-- **Bugs are fixed in the same run**, even if the current change did not cause them. Large ones get their own branch. If a fix needs your decision, it asks right away.
+- **Bugs are fixed in the same run**, even if the current change did not cause them. Large ones get their own branch. If a fix needs your decision, it asks right away; with `AUTO` it chooses the best fix itself.
 - **Review is a loop:** review, fix, test and review again until a round is clean, up to 5 rounds (2 with `--eco`).
 - **It learns from its mistakes:** reusable lessons are kept in `~/.claude/tierwork/lessons.md`, on your machine, and read on every run. You can edit or delete that file.
 

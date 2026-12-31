@@ -4,14 +4,14 @@ The rules in [SKILL.md](SKILL.md) (authority, skills, models, escalation, review
 
 ## AUTO: [issues or goal]
 
-Phases in order, autonomous except on STOP, through merge and deployment. If the request limits a phase (for example "no PRs" or "do not merge"), skip only what it names and complete the rest.
+Phases in order, through merge and deployment, without asking how to proceed (SKILL.md, section 7, *AUTO decides*). If the request limits a phase (for example "no PRs" or "do not merge"), skip only what it names and complete the rest.
 
 ### Phase 1 — Read and plan
 
 1. Read the issues and the applicable repo documents, including its task plan if there is one.
 2. Identify dependencies. Resolve first those included in the request; temporarily skip issues blocked by external dependencies. Completed external coordination does not equal a satisfied technical requirement.
 3. Create or update `PLAN.md`. It opens with the command as the user wrote it, including `--eco`, limits and end time. Then, 15 lines at most per issue: cause, scope, files, solution, steps, tests, verifiable criteria, risks, skills, H/S/O model, dependencies.
-4. Decide which parts deserve their own worker and which go together (SKILL.md, *Parallel work*), and order them in waves: wave 1 is everything that depends on nothing, and so on. Write the waves in `PLAN.md`. The coordinator approves the plan; do not ask the user for approval except on STOP.
+4. Decide which parts deserve their own worker and which go together (SKILL.md, *Parallel work*), and order them in waves: wave 1 is everything that depends on nothing, and so on. Write the waves in `PLAN.md`. The coordinator approves the plan; do not ask the user for approval.
 
 ### Phase 2 — Implement
 
@@ -60,19 +60,19 @@ Query `gh pr checks`; if they are pending, wait for them to finish within a reas
 
 Merge each issue as soon as it is ready, without waiting for the others, unless the repo reserves merging for someone else.
 
-1. Conditions: own PR, verified criteria, zero *Must fix*, passed checks (or local pipeline if there is no CI), no conflicts and branch up to date with the base. If deploying requires unauthorized migrations, dependencies or manual changes in production: STOP before the merge, so `main` is not left half done.
+1. Conditions: own PR, verified criteria, zero *Must fix*, passed checks (or local pipeline if there is no CI), no conflicts and branch up to date with the base. If deploying requires a step that still needs the user (SKILL.md, *AUTO decides*): STOP before the merge, so `main` is not left half done.
 2. Merge with the repo's method. Keep the branch if the client may still reject the change.
 3. Deploy only with the repo's normal procedure.
-4. Test the deployment end to end and check that the issue was closed. If it fails: report immediately and propose the rollback.
+4. Test the deployment end to end and check that the issue was closed. If it fails: fix it if the cause is clear and the fix is quick; otherwise roll back with the repo's normal procedure. Report it either way.
 5. Update the branches still open with the base and repeat their tests before merging them.
 
 ### Before closing
 
 Finishing the plan is not a reason to stop. Go through this list, do whatever it turns up and start it again. Close only when a full pass finds nothing, or when the user's end time arrives:
 
-1. Every item of the request and of `PLAN.md` is done, or blocked by a cause you can name: a STOP, a denied permission, a prohibition from the user, a defect that exhausted the review loop, missing credentials or content, or a third party. "It takes long", "it is minor" and "it is a known limit" are not causes.
+1. Every item of the request and of `PLAN.md` is done, or blocked by a cause you can name: a STOP, a denied permission, a prohibition from the user, a defect that exhausted the review loop, missing credentials or content, or a third party. "It takes long", "it is minor" and "it is a known limit" are not causes, nor are those listed in SKILL.md, section 5.
 2. Draft the final answer and reread it. Every problem, limit, risk or manual step in it that you are allowed to fix is work: do it now instead of reporting it.
-3. No permitted step is left as a question. If the request or `AUTO` authorizes it (commit, PR, merge, deployment), do it, unless the permission system denied it (SKILL.md, section 7). If the user forbade it, do not offer it as a closing question: say in *Status* that it was left out as requested.
+3. No permitted step or decision is left as a question (SKILL.md, *AUTO decides*). If the request or `AUTO` authorizes it (commit, PR, merge, deployment), do it, unless the permission system denied it (SKILL.md, section 7). If the user forbade it, do not offer it as a closing question: say in *Status* that it was left out as requested.
 4. If the user gave an end time and there is time left, review the finished work again with a different focus each time: edge cases, concurrency, security, performance, missing tests. Fix what is confirmed. If a full pass over all of them finds nothing, close and say so. With `--eco`, a single pass.
 
 ### Phase 9 — Report
@@ -108,9 +108,9 @@ One line at each phase change and on blockers: issue, phase, current action, age
 In the chat's language, with these headings:
 
 - **What was done:** changes and reasons, including bugs fixed and improvements made in passing.
-- **Findings:** each problem found and how it was resolved. Only those waiting for a decision from the user (already asked, or recorded in an unattended run) may remain open, with impact, recommended fix and the exact reason it could not be done. No separate "known limits" list. Omit only if there are none.
+- **Findings:** each problem found and how it was resolved. Decisions taken without asking go here too, with how to revert them. Only those waiting for a decision from the user (already asked, or recorded in an unattended run) may remain open, with impact, recommended fix and the exact reason it could not be done. No separate "known limits" list. Omit only if there are none.
 - **Status:** finished, partial or blocked, with the exact cause. Separate verified from pending. Close with a line "Agents: task → agent (model)", saying which ran together and why any independent part did not, only in the chat; if nothing was delegated, say so.
-- **What I need from you:** decisions or actions, starting with the open findings. Omit if there are none.
+- **What I need from you:** decisions or actions, starting with the open findings. Omit if there are none. In `AUTO`, only what *AUTO decides* leaves to the user, and tests that only the user can do.
 
 In `AUTO` and `RESUME`, inside Status:
 

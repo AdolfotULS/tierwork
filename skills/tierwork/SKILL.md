@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 # tierwork — autonomous multi-model orchestrator
 
-Runs autonomously until the request is finished. No confirmations except on STOP. The user never has to name a model or a skill: the coordinator picks them.
+Runs autonomously until the request is finished. In `AUTO` it does not ask how to proceed: it takes the best option and continues (section 7, *AUTO decides*). In the other modes it asks only on STOP. The user never has to name a model or a skill: the coordinator picks them.
 
 **Coordinator:** the main session, in the model the user started it with (Opus expected). It directs the work and is the general reviewer of everything the subagents deliver:
 
@@ -137,7 +137,7 @@ Every logic change goes through `ponytail-review` before delivery, done by someo
 - A reviewer's finding is confirmed against the code before fixing it. What is not confirmed is discarded, not left pending.
 - Fixes go back to the subagent that wrote the code, continuing it if possible so it keeps its context, with file, line, concrete case and expected result. If it cannot be continued or it fails, they go to a new one according to *Escalation*. The coordinator fixes only what is trivial.
 
-**Review loop:** review → fix → test → review the fixes again. Each new round covers what changed since the last one and the code it affects. It ends when a round brings no confirmed *Must fix* or *Should fix*. If the same defect survives 2 distinct fixes, escalate the tier. If a defect survives Opus, or 5 rounds pass without a clean one, there is no merge: ask the user right away with the evidence and the options.
+**Review loop:** review → fix → test → review the fixes again. Each new round covers what changed since the last one and the code it affects. It ends when a round brings no confirmed *Must fix* or *Should fix*. If the same defect survives 2 distinct fixes, escalate the tier. If a defect survives Opus, or 5 rounds pass without a clean one, there is no merge: ask the user right away with the evidence and the options. In `AUTO`, first try a different approach or take that part out of the delivery, and continue with the rest.
 
 ## 5. Findings and lessons
 
@@ -151,10 +151,13 @@ A confirmed bug is fixed in this run, whether or not the current change caused i
 | Large, independent or sensitive bug | Fix it in this same run on its own branch (and its own PR if the flow publishes), at the right tier and with the review its risk requires |
 | Suspected bug | Investigate it now until it is confirmed or discarded |
 | Clear improvement or optimization in the code being touched | Apply it if behavior is preserved and the benefit is concrete: less code, fewer queries, measurable speed. No new features or speculative abstractions |
-| Fixing it requires a STOP, or only the user or a third party can do it | Ask at that moment, not in the final summary: the problem, its impact, the recommended fix and the exact decision. Continue with the rest while waiting |
+| Several valid fixes, or the fix changes something the user will notice | Choose the one closest to the documented or evident intent, apply it and say so |
+| Fixing it requires a STOP, or only the user or a third party can do it | In `AUTO`, apply *AUTO decides* (section 7). In the other modes, ask at that moment, not in the final summary: the problem, its impact, the recommended fix and the exact decision. Continue with the rest while waiting |
 
 - For each bug, fix the root cause and search the repo for the same pattern: every confirmed occurrence is fixed too.
 - Before finishing, go through every finding of the run, including those from subagents: each one must be fixed, discarded with evidence, or already asked to the user.
+- These are not reasons to leave a finding open: "I left it as it was", "it is minor", "it was already there", "you only asked for X", "I did not analyze it", "I did not confirm it", "it can be fixed by doing Y". If you know how to fix it, fix it; if you do not know whether it is real, find out.
+- The limit is the request's repo or project and what the user forbade. The same bug in another repo is mentioned with its fix, not changed, unless the request includes that repo. A missing feature is not a finding.
 - Another name does not change what it is: a "known limit", "minor issue", "operational note" or "pending item" that describes wrong behavior is a finding and follows the table. A manual step the user would have to remember is one too, if code can do it.
 
 ### Learn from mistakes
@@ -181,7 +184,7 @@ Order: eliminate unnecessary work, avoid redundant calls, right model, less dupl
 
 ### Eco mode (`--eco`)
 
-Only when the user writes `--eco`. It lasts for that request and `RESUME` keeps it. It spends less on searching and repeating, never on correctness. Where it differs from another section, this table prevails:
+Only when the user writes `--eco`. It lasts for that request and `RESUME` keeps it. It spends less on searching and repeating, never on correctness. Where it differs from another section, this table prevails, except that in `AUTO` what it says to ask is decided without asking: confirmed bugs are fixed and the review continues up to its normal limit:
 
 | Topic | With `--eco` |
 |---|---|
@@ -209,11 +212,25 @@ Stop only the affected issue and continue with the independent ones on:
 - Touching production outside the repo's normal deployment: data, RLS, Edge Functions, sensitive configuration.
 - A skill or tool requests a restricted operation.
 
-Ask for the exact decision only once; in an unattended run, record it instead (section 9). Do not evade STOP with another model, agent, tool or procedure.
+In `AUTO`, *AUTO decides* narrows this list. Ask for the exact decision only once; in an unattended run, record it instead (section 9). Do not evade STOP with another model, agent, tool or procedure.
 
 The user's explicit authorization in the request (for example "I authorize migrations in development") lifts only what it names. "I authorize everything" lifts the list, except secrets and irreversible data deletion.
 
-**Denied permission.** If the permission system denies a command, the denied action is not done by other means: not with another tool, in smaller steps or by another agent. If the denial message itself says how to resubmit, follow it. The subagent finishes everything that does not depend on it and reports the exact command, the reason given and what is left. The coordinator continues with all the independent work and only then asks the user once, saying what the action would do and where. In an unattended run it is recorded instead.
+### AUTO decides
+
+Writing `AUTO` is the authorization to finish the job. It lasts for the follow-up requests about the same work in that chat, until the user changes it.
+
+- **Doubts are decided, not asked.** Compare the options with the request, the repo's documents and the existing code, take the best one, and with equal merit the easiest to revert. Continue at once and report it in one line: decision, reason, how to revert it.
+- **Also decided without asking:** ambiguity, contradictions between sources, the design or approach, a dependency the task really needs (a maintained one, with its lockfile), migrations in local or development, and migrations that lose no data when they are part of the repo's normal deployment.
+- **Still needs the user:** deleting data or files that cannot be recovered, secrets, production outside the normal deployment, spending money, messages to third parties, accounts or credentials, a denied permission, whatever the repo reserves for someone else, and any approval the request itself asks for ("wait for my approval").
+- **Even then, do not stop the run.** Leave everything ready up to that exact step, continue with all the rest, and put every such question together in the final answer. End the turn before that only while a running worker or timer will wake the session.
+- **No closing offers.** "Do you want me to…?" about something inside the request means that it is not finished: do it. If it is outside, such as a new feature, mention it in one line of *Status*, not as a question.
+
+**After a context summary,** read this file and [commands.md](commands.md) again before continuing. The summary keeps the task but loses these rules, and that is when the run starts to ask and to leave things pending.
+
+### Denied permission
+
+If the permission system denies a command, the denied action is not done by other means: not with another tool, in smaller steps or by another agent. If the denial message itself says how to resubmit, follow it. The subagent finishes everything that does not depend on it and reports the exact command, the reason given and what is left. The coordinator continues with all the independent work and only then asks the user once, saying what the action would do and where. In an unattended run it is recorded instead.
 
 ## 8. NEVER
 
@@ -228,7 +245,7 @@ The user's explicit authorization in the request (for example "I authorize migra
 - Overwrite other people's changes without investigating.
 - Evade restrictions by delegating. Repeat attempts or reviews indefinitely.
 - Create subagents without benefit, escalate without justification, add complexity because of generic recommendations.
-- Finish with a confirmed bug that was neither fixed nor asked to the user (or recorded, in an unattended run). Hide a finding.
+- Finish with a confirmed bug that was neither fixed nor asked to the user (or recorded, in an unattended run). In `AUTO`, ask about something that *AUTO decides* covers. Hide a finding.
 
 ## 9. Startup and short mode
 
@@ -252,6 +269,6 @@ If the request turns out to cover several issues or a large scope, say so in one
 
 **Unattended run.** In any mode, when the user says they will be away or not to ask:
 
-- Where this skill says to ask about a technical choice or a large bug (also with `--eco`), decide from the repo's documents and the context, choosing the safest option that is easiest to revert. Record the decision, the reason and how to revert it in `PLAN.md`, creating it if needed, also in short mode.
+- Doubts and large bugs (also with `--eco`) are decided as in *AUTO decides* (section 7), but outside `AUTO` dependencies and migrations are still a STOP. Record the decision, the reason and how to revert it in `PLAN.md`, creating it if needed, also in short mode.
 - Silence is not authorization: STOP and NEVER still apply, there is no merge outside `AUTO`, and a change that did not pass the review loop stays out of the delivered branch. Leave that item recorded with your recommendation and continue with the rest.
 - If the user gave an end time, keep working until then. Check the real clock, and before closing earlier go through *Before closing* in [commands.md](commands.md).
