@@ -14,7 +14,7 @@ It is written for Claude Opus 5.6, Sonnet 5.6 and Haiku 5.5, following Anthropic
 | `/tierwork AUDIT` | Read-only audit of the repo. Offers to fix the defects at the end. |
 | `/tierwork RESUME` | Picks up interrupted work from its real state. |
 
-It only runs when you invoke it, and it respects the limits you write: with "open no PRs" it opens none.
+It only runs when you invoke it, and it respects the limits you write: with "open no PRs" it opens and merges none.
 
 **Eco mode.** Add `--eco` to any command to use fewer tokens. Sonnet and Opus workers start at low effort when tests can check the result, only the failures run again at high effort, and optional improvements are skipped. Bugs, tests and high-risk reviews do not change.
 
@@ -27,7 +27,7 @@ It only runs when you invoke it, and it respects the limits you write: with "ope
 | Design decisions and doubts | Decides | Decides |
 | Push and PR | If you or the repo ask for it | Does it |
 | Merge, normal deployment, needed dependencies, migrations in development or without data loss | Asks | Does it |
-| Unrecoverable deletion, secrets and accounts, production outside the normal deployment, money, messages to third parties, bypassing a repo protection | Asks | Asks |
+| Unrecoverable deletion, secrets and accounts, production outside the normal deployment, money, messages to third parties, installing tools on your computer, bypassing a repo protection | Asks | Asks |
 
 The exact rules are in [SKILL.md](skills/tierwork/SKILL.md).
 
@@ -62,7 +62,7 @@ Reusable lessons from mistakes are kept in `~/.claude/tierwork/lessons.md`, on y
 
 ## Installation
 
-Requires Claude Code 2.1.296 or later.
+Requires Claude Code 2.1.304 or later.
 
 The commands replace any files of the same name in `~/.claude/agents` and `~/.claude/skills/tierwork`.
 
@@ -88,7 +88,7 @@ Then start a new Claude Code session.
 
 ## Companion skills
 
-tierwork calls these skills by name. They are separate projects and are not included here. If one is missing, it says so once and continues.
+tierwork calls these skills by name. They are separate projects and are not included here. If one is missing, it says so once and does that part by hand.
 
 `ponytail`, `ponytail-review`, `ponytail-audit`, `impeccable`, `accessibility`, `playwright-cli`, `supabase-db-architect`
 
